@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>272 OCR Text Extractor - AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="58" height="58"><rect x="2" y="2" width="60" height="60" rx="10" fill="#16283f"/><path d="M10 22 L10 12 L20 12 M44 12 L54 12 L54 22 M54 42 L54 52 L44 52 M20 52 L10 52 L10 42" fill="none" stroke="#7fc8bc" stroke-width="3.5" stroke-linecap="round"/><text x="32" y="41" text-anchor="middle" font-family="monospace" font-size="19" font-weight="700" fill="#ffffff">Aa</text><path d="M12 32 L52 32" stroke="#f2b33d" stroke-width="2.5" stroke-linecap="round"/></svg>
+  </div>
+  <div>
+    <p class="kicker">Project 272 - AI</p>
+    <h1>OCR Text Extractor</h1>
+    <p class="sub">Type a word, the page renders it to a canvas in a built-in 5x7 pixel font, then a template-matching recognizer reads the pixels back and reports what it found, character by character.</p>
+  </div>
+</header>
+<main>
+  <section class="notice">
+    <strong>Honest label:</strong> this is a limited template-matching demo, not real OCR. It is not Tesseract, not a cloud LLM, and not deep learning. It can only recognize the 37 characters in its built-in pixel font (A-Z, 0-9, space, hyphen), rendered cleanly in a single line. Arbitrary photos, handwriting, other fonts, rotation, or poor lighting will mostly fail, and the upload section below says so again before you try it.
+  </section>
+
+  <section class="card">
+    <h2>Render and recognize</h2>
+    <div class="chips">
+      <button type="button" class="sampleBtn" data-text="HELLO">Sample: HELLO</button>
+      <button type="button" class="sampleBtn" data-text="TOUSI">Sample: TOUSI</button>
+      <button type="button" class="sampleBtn" data-text="INDIA 2026">Sample: INDIA 2026</button>
+      <button type="button" class="sampleBtn" data-text="HELLO WORLD">Sample: HELLO WORLD</button>
+    </div>
+    <label class="fieldLabel" for="textInput">Text to render (A-Z, 0-9, space, hyphen; max 24 characters; lowercase is converted)</label>
+    <input type="text" id="textInput" maxlength="40" value="HELLO" autocomplete="off">
+    <div class="controls">
+      <label>Render size
+        <select id="scaleSelect">
+          <option value="3">Small</option>
+          <option value="4" selected>Medium</option>
+          <option value="6">Large</option>
+        </select>
+      </label>
+      <label>Noise dots
+        <select id="noiseSelect">
+          <option value="0" selected>None</option>
+          <option value="0.004">Light</option>
+          <option value="0.012">Heavy</option>
+        </select>
+      </label>
+      <button type="button" id="runBtn" class="primary">Render and recognize</button>
+    </div>
+    <p id="errorBox" class="error" role="alert"></p>
+    <h3>Rendered canvas (this is what the recognizer sees)</h3>
+    <div class="canvasWrap"><canvas id="renderCanvas" width="300" height="60"></canvas></div>
+    <h3>Recognized text</h3>
+    <div class="result" id="resultBox">Not run yet.</div>
+    <p class="muted" id="accuracyBox"></p>
+    <div class="tableWrap">
+      <table>
+        <thead><tr><th>Position</th><th>Recognized</th><th>Template distance</th><th>Confidence</th><th>Runner-up</th></tr></thead>
+        <tbody id="charBody"></tbody>
+      </table>
+    </div>
+    <p class="muted">Template distance counts mismatched cells out of 35 after the segmented character is normalized to 5x7. Distance 0 is an exact template match. Confidence is 1 minus distance/35, a simple score invented for this demo, not a calibrated probability.</p>
+  </section>
+
+  <section class="card">
+    <h2>How the recognizer works</h2>
+    <ol class="steps">
+      <li>The text is drawn on the canvas with the built-in 5x7 pixel font below.</li>
+      <li>The canvas pixels are read back and thresholded into ink / no-ink.</li>
+      <li>Small specks are removed as noise: tiny connected ink components are deleted before segmentation (denoising).</li>
+      <li>Column projection finds each character: columns containing ink form runs, and wide gaps between runs are read as spaces. This is the segmentation step.</li>
+      <li>Each run is trimmed and resampled to 5x7, then compared against all 37 stored templates. The smallest Hamming distance wins.</li>
+    </ol>
+    <h3>The template set (every character it can possibly output)</h3>
+    <div class="canvasWrap"><canvas id="templateCanvas" width="300" height="90"></canvas></div>
+    <p class="muted">Real OCR engines like Tesseract add layout analysis, many fonts, language models and trained classifiers. None of that is present here, which is exactly why this demo only works on its own rendered text.</p>
+  </section>
+
+  <section class="card">
+    <h2>Try an uploaded image (expect failure on photos)</h2>
+    <p>The same template matcher will be run on your image, but read this first: it only has a chance on a clean, single-line image of dark block capitals on a light background, similar to the font above. Photos of documents, screenshots in normal fonts, handwriting and rotated text are <strong>not reliably recognized</strong> and will usually produce wrong characters with low confidence. That failure is the honest result, not a bug being hidden.</p>
+    <div class="controls">
+      <input type="file" id="uploadInput" accept="image/*">
+      <button type="button" id="uploadBtn">Recognize uploaded image</button>
+    </div>
+    <p id="uploadError" class="error" role="alert"></p>
+    <div class="canvasWrap"><canvas id="uploadCanvas" width="300" height="60"></canvas></div>
+    <div class="result" id="uploadResult">No image processed yet.</div>
+    <p class="muted" id="uploadNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>Recent attempts</h2>
+    <div id="historyBox"><p class="muted">Nothing saved yet.</p></div>
+    <button type="button" id="clearHistory">Clear history</button>
+  </section>
+</main>
+<footer>Built by MITHAIGHAR TOUFIQ</footer>
+<script src="script.js"></script>
+</body>
+</html>
+</atem:parameter>
+</atem:invoke>
+</atem:function_calls>
